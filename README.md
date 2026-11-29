@@ -1,4 +1,4 @@
-# 溯落 · suluo.top
+# 溯落 · 溯落.top
 
 个人博客 + 小工具站。纯静态前端（GitHub Pages），外加一个可选的 Python 解析后端。
 
