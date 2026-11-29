@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用 GitHub Pages 把「溯落.top」跑起来 · 溯落</title>
+<meta name="description" content="从建仓库到 DNS 解析、CNAME、强制 HTTPS、GitHub Actions 部署，把溯落.top 挂上 GitHub Pages 的完整步骤。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/></linearGradient></defs></svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a><a href="/blog/">博客</a><a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a><a href="/tools/">工具箱</a><a href="/love/">爱心</a><a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="narrow article">
+    <p style="font-family:var(--mono);font-size:.8rem;color:var(--fg-faint);letter-spacing:.08em;margin-bottom:.4rem">
+      2026-11-28 · 部署 · GitHub Pages
+    </p>
+    <h1 style="margin-bottom:1.4rem">用 GitHub Pages 把「溯落.top」跑起来</h1>
+
+    <p>整站没有服务器、没有数据库，只有一堆 HTML + 一个 CNAME 文件，push 完 GitHub 自己发布。
+      这篇把顺序和坑都写清楚，下次换域名照抄就行。</p>
+
+    <h2>一、先处理中文域名</h2>
+    <p><code>溯落.top</code> 是 IDN（国际化域名）。DNS 面板多半只吃 ASCII，所以要先转成 punycode：</p>
+    <pre><code># Python 一行搞定
+python -c "print('溯落.top'.encode('idna').decode())"
+# → xn--69wu37b.top</code></pre>
+    <p>记住这个结果：<code>xn--69wu37b.top</code>。后面 DNS 记录、CNAME 文件都用它；浏览器里照旧打「溯落.top」。</p>
+
+    <h2>二、仓库怎么建</h2>
+    <p>两种形态，选一种：</p>
+    <ul>
+      <li><b>用户站</b>：仓库名必须叫 <code>用户名.github.io</code>，根路径就是站点根。自定义域名时最省事。</li>
+      <li><b>项目站</b>：随便起名，比如 <code>suluo</code>，站点在 <code>/suluo/</code> 子路径。绑自定义域名也能上根路径，但相对链接要小心。</li>
+    </ul>
+    <p>我选用户站，把所有文件直接放在仓库根目录：</p>
+    <pre><code>suluo/
+├── CNAME              # 自定义域名（punycode）
+├── .nojekyll          # 关掉 Jekyll，别让下划线开头的目录被吃掉
+├── index.html
+├── 404.html
+├── robots.txt
+├── sitemap.xml
+├── assets/{css,js,img,python}
+├── blog/  movie/  steam302/  tools/  love/  about/
+└── server/            # Python 解析后端，不需要发布也没关系</code></pre>
+
+    <h2>三、CNAME 与 .nojekyll</h2>
+    <pre><code># CNAME —— 只有一行，结尾留个换行
+xn--69wu37b.top
+
+# .nojekyll —— 空文件即可
+touch .nojekyll</code></pre>
+    <p><code>.nojekyll</code> 很重要：GitHub Pages 默认跑 Jekyll，遇到以下划线开头的目录会直接不发布。
+      纯静态站不需要它，关掉最省心。</p>
+
+    <h2>四、DNS 记录（关键）</h2>
+    <p>到域名商控制台，给 <b>@</b>（根域名）加 4 条 A 记录，给 <b>www</b> 加一条 CNAME：</p>
+    <table>
+      <thead><tr><th>类型</th><th>主机记录</th><th>记录值</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td>@</td><td>185.199.108.153</td></tr>
+        <tr><td>A</td><td>@</td><td>185.199.109.153</td></tr>
+        <tr><td>A</td><td>@</td><td>185.199.110.153</td></tr>
+        <tr><td>A</td><td>@</td><td>185.199.111.153</td></tr>
+        <tr><td>CNAME</td><td>www</td><td>你的用户名.github.io</td></tr>
+      </tbody>
+    </table>
+    <p>想要 IPv6 再加 4 条 AAAA：<code>2606:50c0:8000::153</code>、
+      <code>2606:50c0:8001::153</code>、<code>2606:50c0:8002::153</code>、<code>2606:50c0:8003::153</code>。</p>
+    <p>国内 DNS 商有时会把「@」写成空主机名，或者要你填中文域名 —— 一律填 punycode。
+      解析完用 <code>nslookup</code> 验一下：</p>
+    <pre><code>nslookup xn--69wu37b.top 8.8.8.8
+# 应该看到 185.199.108.153 之类的四个地址</code></pre>
+
+    <h2>五、仓库设置</h2>
+    <ol>
+      <li>Settings → Pages → Source 选 <code>Deploy from a branch</code>，分支 <code>main</code>、目录 <code>/ (root)</code>。</li>
+      <li>Custom domain 填 <code>xn--69wu37b.top</code>（或直接填中文，GitHub 会自动转）。保存后会去校验 DNS，
+        一般几分钟内变成绿色。</li>
+      <li>等证书签发（Let's Encrypt，通常 5–20 分钟），然后勾上 <b>Enforce HTTPS</b>。</li>
+    </ol>
+    <div class="notice"><span>⏱️</span><div>
+      DNS 生效有缓存，最长要等 TTL。如果 GitHub 一直提示 <code>Domain's DNS record could not be retrieved</code>，
+      先确认 A 记录是不是真的生效了，再点几次 Save 触发重新校验。
+    </div></div>
+
+    <h2>六、用 Actions 部署（可选）</h2>
+    <p>如果站点是从别的分支构建出来的（比如用 Node 打包），就走 Actions 发布 <code>dist/</code>：</p>
+    <pre><code>name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .          # 纯静态就直接发根目录；有构建产物就写 dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4</code></pre>
+    <p>用 Actions 时要把 Pages 的 Source 改成 <code>GitHub Actions</code>，否则会和分支部署打架。</p>
+
+    <h2>七、几个真会遇到的坑</h2>
+    <ul>
+      <li><b>子目录 404</b>：GitHub Pages 不会给 <code>/movie</code> 自动补 <code>index.html</code> 吗？会的，
+        但前提是目录里真的有 <code>index.html</code>；写成 <code>/movie</code>（无斜杠）时会被重定向，链接尽量带结尾斜杠。</li>
+      <li><b>中文文件名</b>：像 <code>assets/python/爱心.py</code> 这种，GitHub Pages 能正常返回，
+        但下载链接要 <code>encodeURI</code>，否则某些浏览器会乱码。</li>
+      <li><b>大小写敏感</b>：Linux 上 <code>Style.css</code> ≠ <code>style.css</code>，本地 Windows 看不出问题，线上直接白屏。</li>
+      <li><b>后端不能放 Pages</b>：静态托管跑不了 Python，解析后端得另找 VPS / Cloudflare Workers。</li>
+    </ul>
+
+    <h2>八、发布清单</h2>
+    <pre><code>□ DNS：@ 四条 A + www 一条 CNAME（punycode）
+□ CNAME 文件内容 = xn--69wu37b.top
+□ .nojekyll 存在
+□ 404.html 存在（GitHub Pages 会自动用）
+□ Pages Source = main / (root)
+□ Enforce HTTPS 已勾
+□ https://溯落.top/ 打开无白屏、无控制台报错</code></pre>
+
+    <p style="margin-top:2rem"><a href="/blog/">← 回到文章列表</a></p>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span><span class="sep">|</span>
+    <a href="/">首页</a><a href="/blog/">博客</a><a href="/movie/">影视</a>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+</body>
+</html>

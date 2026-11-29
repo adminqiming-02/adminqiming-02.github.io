@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyRC 重装与 PE 启动盘：顺序别搞反 · 溯落</title>
+<meta name="description" content="EasyRC 一键重装的正确用法、PE 启动盘制作、分区表与引导模式对照，以及重装常见的蓝屏与 0x80070570 处理。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/></linearGradient></defs></svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a><a href="/blog/">博客</a><a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a><a href="/tools/">工具箱</a><a href="/love/">爱心</a><a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="narrow article">
+    <p style="font-family:var(--mono);font-size:.8rem;color:var(--fg-faint);letter-spacing:.08em;margin-bottom:.4rem">
+      2026-11-16 · 系统 · 重装
+    </p>
+    <h1 style="margin-bottom:1.4rem">EasyRC 重装与 PE 启动盘：顺序别搞反</h1>
+
+    <p>帮人重装系统最常听到的一句话是「我有 PE，但装完开不了机」。
+      十次里有八次不是工具的问题，是<b>顺序和引导模式</b>的问题。这篇把流程固定下来。</p>
+
+    <h2>一、先分流：能进桌面就别碰 PE</h2>
+    <ul>
+      <li><b>能正常进 Windows</b> → 用 EasyRC 在线重装，全程在系统里点几下，不动 U 盘。</li>
+      <li><b>蓝屏 / 卡 logo / 开不了机</b> → 做 PE 启动盘，进 PE 再装。</li>
+      <li><b>要救数据 / 要分区 / 要清密码</b> → 直接进 PE，别急着装系统。</li>
+    </ul>
+    <div class="notice"><span>📌</span><div>
+      EasyRC 与 FirPE 是同一团队的，官方站点是 <code>firpe.cn</code>。
+      下载页在 <a href="https://firpe.cn/page-196" target="_blank" rel="noopener">firpe.cn/page-196</a>。
+      搜索引擎前排那些「绿色版 / 高速下载」多数被二次打包过。
+    </div></div>
+
+    <h2>二、EasyRC 在线重装的正确姿势</h2>
+    <ol>
+      <li><b>备份</b>：桌面、文档、下载、微信文件夹、浏览器书签、<code>%APPDATA%</code> 里的配置。
+        重装只保证系统盘被覆盖，其他盘理论上保留，但别赌。</li>
+      <li><b>看盘</b>：确认系统装在哪块盘、多大容量、是不是 NVMe。多硬盘机器尤其要看清。</li>
+      <li><b>选镜像</b>：官方 ISO 最稳；第三方精简版省空间但可能缺组件（.NET、打印、商店）。</li>
+      <li><b>开始前断网线/关 WiFi</b>（可选）：能避免装到一半Windows Update 抢带宽。</li>
+      <li><b>装完先装驱动</b>：主板芯片组 → 显卡 → 网卡 → 其他。用官网驱动，别用「驱动大师」。</li>
+    </ol>
+
+    <h3>必须注意的三件事</h3>
+    <ul>
+      <li><b>BitLocker 先解密</b>。否则进 PE 看到的是「未分配空间」，一格式化数据就真没了。</li>
+      <li><b>笔记本插电源</b>。部署到一半断电，恢复比重新装麻烦得多。</li>
+      <li><b>关掉杀软的实时防护</b>（装完再开）。有些安全软件会拦引导写入。</li>
+    </ul>
+
+    <h2>三、PE 启动盘：三个工具的分工</h2>
+    <table>
+      <thead><tr><th>工具</th><th>适合</th><th>特点</th></tr></thead>
+      <tbody>
+        <tr><td>微PE（WePE）</td><td>只想装个系统</td><td>干净、无捆绑、体积小</td></tr>
+        <tr><td>FirPE</td><td>要新内核 + 插件</td><td>Win11 内核，界面现代，和 EasyRC 配套</td></tr>
+        <tr><td>Ventoy</td><td>经常折腾多系统</td><td>U 盘里扔多个 ISO，开机选一个，不用反复重做</td></tr>
+        <tr><td>Rufus</td><td>只写一个 ISO</td><td>单文件、快，Win11 可一键跳过 TPM 检测</td></tr>
+      </tbody>
+    </table>
+    <p>我的组合：<b>Ventoy + 一个 PE ISO + 一个原版 Windows ISO</b>。
+      一个 U 盘同时当维护盘和安装盘，插上就能选，三年不用重做。</p>
+
+    <h2>四、分区表与引导模式（最容易翻车的地方）</h2>
+    <table>
+      <thead><tr><th>主板引导</th><th>分区表</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>UEFI</td><td>GPT</td><td>2015 年后的机器基本都走这个，<b>首选</b></td></tr>
+        <tr><td>Legacy / CSM</td><td>MBR</td><td>老机器、老系统</td></tr>
+        <tr><td>UEFI + MBR</td><td>—</td><td>装得上但引导写不进去，典型「装完开不了机」</td></tr>
+      </tbody>
+    </table>
+    <p>PE 里用 <code>diskpart</code> 手工分区最清楚（GPT + UEFI）：</p>
+    <pre><code>diskpart
+list disk
+select disk 0
+clean
+convert gpt
+create partition efi size=300
+format quick fs=fat32 label="EFI"
+create partition msr size=16
+create partition primary
+format quick fs=ntfs label="Windows"
+assign letter=C
+exit</code></pre>
+    <p>装完系统如果引导没写进去，用 PE 里的引导修复，或者手工重建：</p>
+    <pre><code>bcdboot C:\Windows /s S: /f UEFI
+# S: 是 EFI 分区临时挂载的盘符</code></pre>
+
+    <h2>五、常见报错对照</h2>
+    <table>
+      <thead><tr><th>报错 / 现象</th><th>原因</th><th>处理</th></tr></thead>
+      <tbody>
+        <tr><td>0x80070570 文件损坏</td><td>镜像坏 / U 盘坏 / 内存问题</td><td>重下 ISO 并校验 SHA-256，换 U 口或换盘</td></tr>
+        <tr><td>装完重启又回到安装界面</td><td>U 盘还插着且引导优先</td><td>拔 U 盘，或 BIOS 里把硬盘放第一</td></tr>
+        <tr><td>蓝屏 INACCESSIBLE_BOOT_DEVICE</td><td>AHCI / RAID 模式变了</td><td>BIOS 里把 SATA 模式改回原设置</td></tr>
+        <tr><td>卡在「正在准备设备」很久</td><td>USB3 驱动 / 老平台</td><td>换 USB2 口，或注入驱动</td></tr>
+        <tr><td>找不到硬盘</td><td>Intel VMD / RAID 未关</td><td>BIOS 关 VMD，或加载对应驱动</td></tr>
+        <tr><td>激活失效</td><td>换了主板/数字许可证不匹配</td><td>用微软账户重新关联，或重新激活</td></tr>
+      </tbody>
+    </table>
+
+    <h2>六、收尾清单</h2>
+    <pre><code>□ 驱动全部装好，设备管理器无黄色感叹号
+□ 系统还原点已开
+□ 常用软件装回（浏览器、输入法、压缩、Office）
+□ 数据从备份盘拷回，确认没漏
+□ 打开 Windows Update 更新一次
+□ 备份镜像 / 记录本次用的 ISO 版本号</code></pre>
+
+    <p>官方入口都整理在 <a href="/tools/">工具箱</a> 页，只放官网链接，不转存安装包。</p>
+
+    <p style="margin-top:2rem"><a href="/blog/">← 回到文章列表</a></p>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span><span class="sep">|</span>
+    <a href="/">首页</a><a href="/blog/">博客</a><a href="/tools/">工具箱</a>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+</body>
+</html>

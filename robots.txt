@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /server/
+Disallow: /data/
+
+Sitemap: https://溯落.top/sitemap.xml

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>影视聚合检索 · 溯落</title>
+<meta name="description" content="溯落影视聚合检索：一个关键词同时搜索百度、搜狗、360、Bing、Google、豆瓣、磁力站，并支持自建解析后端站内直接看结果。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/></linearGradient></defs></svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a>
+      <a href="/blog/">博客</a>
+      <a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a>
+      <a href="/tools/">工具箱</a>
+      <a href="/love/">爱心</a>
+      <a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero" style="padding-bottom:.6rem">
+      <span class="hero-kicker">MOVIE · 全网检索</span>
+      <h1>一个关键词，<span class="grad">把全网翻一遍</span></h1>
+      <p class="hero-lead">
+        默认只勾百度也行，想快就全勾。两种玩法：<b>一键多开</b>把各站搜索页同时打开自己翻；
+        <b>本站解析</b>走自写的 Python 后端，把结果直接抓回来排好给看。
+      </p>
+    </section>
+
+    <div class="searchbar" style="margin-top:.6rem">
+      <input id="q" type="search" placeholder="片名 / 剧名 / 演员，例如：流浪地球 2">
+      <button class="btn btn-primary" id="btn-all" type="button">全部打开</button>
+      <button class="btn" id="btn-baidu" type="button">只搜百度</button>
+    </div>
+
+    <div class="notice" style="margin-top:1rem"><span>🟢</span><div>
+      <b>解析后端已就位：</b><code>https://api.xn--69wu37b.top</code>
+      （Cloudflare Tunnel → 本机 <code>127.0.0.1:8848</code>）。
+      切到「本站解析」直接点「站内解析」即可；想换别的后端，改输入框里的地址。
+    </div></div>
+
+    <div class="tabs" style="margin-top:1.4rem">
+      <button class="tab active" data-tab="engines" type="button">搜索引擎</button>
+      <button class="tab" data-tab="api" type="button">本站解析（需后端）</button>
+      <button class="tab" data-tab="help" type="button">使用说明</button>
+    </div>
+
+    <!-- ============ 搜索引擎标签 ============ -->
+    <div class="tab-panel active" id="panel-engines">
+      <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.4rem">
+        <span style="font-size:.85rem;color:var(--fg-dim)">关键词模板：</span>
+        <select id="kw-template" style="width:auto">
+          <option value="{q}">原样搜索 {q}</option>
+          <option value="{q} 在线观看">在线观看</option>
+          <option value="{q} 免费在线">免费在线</option>
+          <option value="{q} 高清 完整版">高清完整版</option>
+          <option value="{q} 磁力 下载">磁力下载</option>
+          <option value="{q} 迅雷 种子">迅雷种子</option>
+          <option value="{q} 网盘 阿里云盘">网盘资源</option>
+          <option value="{q} 豆瓣 评分">豆瓣评分</option>
+          <option value="{q} 字幕 中文字幕">中文字幕</option>
+        </select>
+        <span class="chip" id="engine-count">已选 0 个</span>
+        <button class="btn btn-sm btn-ghost" id="sel-baidu" type="button">只留百度</button>
+        <button class="btn btn-sm btn-ghost" id="sel-all" type="button">全选</button>
+        <button class="btn btn-sm btn-ghost" id="sel-none" type="button">全不选</button>
+      </div>
+
+      <div class="engine-grid" id="engine-grid"><!-- JS 注入 --></div>
+
+      <div class="notice">
+        <span>💡</span>
+        <div><b>弹窗被拦？</b>浏览器会把多标签打开当成弹窗，第一次点「全部打开」时允许本页弹窗即可。
+          只搜百度时点「只搜百度」最快，也不会触发拦截。</div>
+      </div>
+    </div>
+
+    <!-- ============ 本站解析 ============ -->
+    <div class="tab-panel" id="panel-api">
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1 1 300px">
+          <label class="field" for="api-base">解析后端地址（自建 Flask 服务）</label>
+          <input id="api-base" type="text" placeholder="https://api.xn--69wu37b.top">
+        </div>
+        <div style="flex:0 0 190px">
+          <label class="field" for="api-site">解析站点</label>
+          <select id="api-site">
+            <option value="all">全部（聚合）</option>
+            <option value="baidu">百度</option>
+            <option value="sogou">搜狗</option>
+            <option value="so360">360搜索</option>
+            <option value="bing">Bing</option>
+            <option value="douban">豆瓣</option>
+            <option value="btdig">BTDig（磁力）</option>
+            <option value="bt4g">BT4G（磁力）</option>
+            <option value="nyaa">Nyaa（磁力）</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="btn-api" type="button">站内解析</button>
+        <button class="btn btn-sm" id="btn-api-test" type="button">测试连接</button>
+      </div>
+
+      <p style="margin-top:.8rem;font-size:.85rem;color:var(--fg-faint)">
+        后端代码在仓库 <code>server/app.py</code>，启动：<code>python app.py</code>（默认 8848 端口）。
+        后端地址只存在你自己的浏览器里，不会上传。
+      </p>
+
+      <div id="api-status" style="margin-top:.6rem"></div>
+      <div class="result-list" id="api-results"></div>
+    </div>
+
+    <!-- ============ 说明 ============ -->
+    <div class="tab-panel" id="panel-help">
+      <div class="article narrow" style="width:100%;margin:0">
+        <h3>怎么用最省事</h3>
+        <ol>
+          <li>输入片名 → 模板选「免费在线」→ 点「只搜百度」。百度的影视聚合结果最全，先翻三页。</li>
+          <li>百度翻不到，模板切「磁力 下载」，勾上「磁力猫」「Nyaa」「BTDig」再全部打开。</li>
+          <li>想确认片子值不值得看，勾「豆瓣」，顺手看评分与短评。</li>
+          <li>想站内直接出结果，起后端（<code>server/app.py</code>），在「本站解析」里填地址，点「站内解析」。</li>
+        </ol>
+        <h3>关键词技巧</h3>
+        <ul>
+          <li>加 <code>site:</code> 限定站点，例如 <code>流浪地球2 site:bilibili.com</code>。</li>
+          <li>加引号做精确匹配：<code>"流浪地球2" 4K</code>。</li>
+          <li>排除盗版站广告页：<code>流浪地球2 -下载站 -导航</code>。</li>
+          <li>年份 + 版本：<code>流浪地球2 2023 REMUX</code>，磁力站命中率更高。</li>
+        </ul>
+        <div class="notice"><span>⚠️</span><div>本页只做检索入口与自建解析演示，不存储、不分发任何影视文件；能否播放取决于第三方站点。</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span>
+    <span class="sep">|</span>
+    <a href="/">首页</a><a href="/blog/">博客</a><a href="/tools/">工具箱</a>
+    <span class="sep">|</span><span>由 GitHub Pages 驱动</span>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+<script src="/assets/js/movie.js"></script>
+</body>
+</html>

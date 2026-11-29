@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自己写一个影视聚合解析站 · 溯落</title>
+<meta name="description" content="用 Flask + requests + BeautifulSoup 把百度、搜狗、360、Bing、豆瓣、磁力站的搜索结果统一成一个 JSON 接口，含反爬与并发超时设计。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/></linearGradient></defs></svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a><a href="/blog/">博客</a><a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a><a href="/tools/">工具箱</a><a href="/love/">爱心</a><a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="narrow article">
+    <p style="font-family:var(--mono);font-size:.8rem;color:var(--fg-faint);letter-spacing:.08em;margin-bottom:.4rem">
+      2026-11-25 · Python · Flask
+    </p>
+    <h1 style="margin-bottom:1.4rem">自己写一个影视聚合解析站</h1>
+
+    <p>需求很朴素：一个输入框，输入片名，把百度、搜狗、360、Bing、豆瓣、磁力站的搜索结果
+      <b>同时</b>抓回来，排在一页里看。GitHub Pages 只能放静态文件，所以拆成两半：
+      <b>前端在 Pages，解析后端在别处</b>，中间用一个 JSON 接口连起来。</p>
+
+    <h2>一、接口长什么样</h2>
+    <p>所有站点输出统一成四字段，前端只认这一种结构：</p>
+    <pre><code>{
+  "ok": true,
+  "q": "流浪地球2",
+  "site": "all",
+  "engines": ["baidu", "bing", "douban", "so360", "sogou"],
+  "errors": {"nyaa": "超时，未在本轮返回"},
+  "count": 29,
+  "took_ms": 8203,
+  "results": [
+    {"title": "...", "url": "https://...", "desc": "...", "source": "baidu"}
+  ]
+}</code></pre>
+    <p><code>errors</code> 一定要带上：哪个站挂了前端能显示成「该站未响应」，而不是整页空白。</p>
+
+    <h2>二、解析器统一签名</h2>
+    <p>每个站点一个函数，<code>(q, limit) -&gt; list[dict]</code>，失败抛异常，成功返回列表。
+      这样注册表 + 并发就能自动聚合：</p>
+    <pre><code>PARSERS = {
+    "baidu": parse_baidu,
+    "sogou": parse_sogou,
+    "so360": parse_so360,
+    "bing":  parse_bing,
+    "douban": parse_douban,
+    "btdig": parse_btdig,
+    "bt4g": parse_bt4g,
+    "nyaa": parse_nyaa,
+}
+ORDER = ["baidu", "sogou", "so360", "bing", "douban", "btdig", "bt4g", "nyaa"]</code></pre>
+
+    <h2>三、各站怎么抓</h2>
+    <h3>百度：优先移动版</h3>
+    <p><code>www.baidu.com/s</code> 对脚本很敏感，动不动给你一个「安全验证」。
+      而 <code>m.baidu.com/s?word=</code> 结构简单、验证码少，命中率明显更高。
+      所以先抓移动版，结果不够再用桌面版兜底：</p>
+    <pre><code>def parse_baidu(q, limit=20):
+    out = []
+    # 1) 移动端：div.result 里 h3 a / a.c-title，摘要 .c-abstract
+    html = fetch("https://m.baidu.com/s?word=" + quote(q) + "&amp;rn=20", ua=MOBILE_UA,
+                 referer="https://m.baidu.com/")
+    soup = BeautifulSoup(html, "lxml")
+    for card in soup.select("div.result, div.c-result"):
+        a = card.select_one("h3 a, a.c-title")
+        ...
+    # 2) 桌面端兜底：命中 "安全验证" 就跳过
+    return out[:limit]</code></pre>
+
+    <h3>豆瓣：移动版搜索页更全</h3>
+    <p><code>/j/subject_suggest</code> 这个联想接口只给标题和年份；移动版搜索页
+      <code>m.douban.com/search</code> 还带评分，结构也稳：</p>
+    <pre><code>li.search-module                      # 分组：电影 / 电视剧 / 人物
+  ul.search_results_subjects &gt; li a   # 条目链接 /movie/subject/ID/
+    .subject-title                    # 标题
+    .rating span:last-child           # 8.3</code></pre>
+
+    <h3>磁力站：走 RSS 而不是 HTML</h3>
+    <p>Nyaa 的 HTML 三天两头改样式，RSS 的 <code>&lt;item&gt;</code> 十年不变，
+      还能直接拿到 infoHash 拼 magnet：</p>
+    <pre><code>magnet = f"magnet:?xt=urn:btih:{info_hash}&amp;dn={quote(title)}"</code></pre>
+    <p>磁力站的域名换得很勤，所以每个站配一组镜像，用 <code>fetch_first()</code> 依次试：</p>
+    <pre><code>MIRRORS = [
+    "https://nyaa.si/?page=rss&amp;q={q}",
+    "https://nyaa.iss.one/?page=rss&amp;q={q}",
+    "https://nyaa.land/?page=rss&amp;q={q}",
+]
+xml = fetch_first([m.format(q=quote(q)) for m in MIRRORS])</code></pre>
+
+    <h2>四、并发 + 总超时预算</h2>
+    <p>串行抓 8 个站，慢的那个能把整页卡到 30 秒。做法是线程池并发，
+      再给整批设一个 <b>总预算</b>：到点就拿已有结果走人，不等死站。</p>
+    <pre><code>from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FuturesTimeout
+
+DEADLINE = 9  # 秒
+
+pool = ThreadPoolExecutor(max_workers=8)
+futs = {pool.submit(PARSERS[s], q, limit): s for s in targets}
+try:
+    for fut in as_completed(futs, timeout=DEADLINE):
+        s = futs[fut]
+        try:
+            got = fut.result() or []
+            if got:
+                used.append(s); results.extend(got)
+        except Exception as exc:
+            errors[s] = str(exc)[:120]
+except FuturesTimeout:
+    for fut, s in futs.items():
+        if not fut.done():
+            errors.setdefault(s, "超时，未在本轮返回")
+finally:
+    for fut in futs:
+        fut.cancel()
+    pool.shutdown(wait=False, cancel_futures=True)</code></pre>
+    <div class="notice"><span>⚠️</span><div>
+      注意别用 <code>with ThreadPoolExecutor(...) as pool</code>：退出 <code>with</code> 时会
+      join 所有线程，deadline 就白设了。必须手动 <code>shutdown(wait=False)</code>。
+    </div></div>
+
+    <h2>五、结果排序：别让百度刷屏</h2>
+    <p>直接按抓取顺序拼，前面十几条全是百度。按站点轮流取一条，观感立刻正常：</p>
+    <pre><code>grouped = {}
+for item in results:
+    grouped.setdefault(item["source"], []).append(item)
+
+ordered, idx = [], 0
+while len(ordered) &lt; len(results):
+    for s in used:
+        bucket = grouped.get(s, [])
+        if idx &lt; len(bucket):
+            ordered.append(bucket[idx])
+    idx += 1</code></pre>
+
+    <h2>六、CORS：静态页怎么调后端</h2>
+    <p>前端在 <code>suluo.top</code>，后端在 <code>api.suluo.top:8848</code>，跨域。
+      Flask 加一个 <code>after_request</code> 就够：</p>
+    <pre><code>@app.after_request
+def add_cors(resp):
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    return resp</code></pre>
+    <p>顺手加个每 IP 每分钟 60 次的令牌桶，防止有人拿你的接口刷别人的站。</p>
+
+    <h2>七、跑起来</h2>
+    <pre><code>cd server
+pip install -r requirements.txt
+python app.py
+# 站点首页 http://127.0.0.1:8848/
+# 自检     http://127.0.0.1:8848/api/health
+# 解析     http://127.0.0.1:8848/api/search?q=流浪地球2&amp;site=all</code></pre>
+    <p>线上用 gunicorn，前面挂个 Nginx 反代并开 HTTPS：</p>
+    <pre><code>gunicorn -w 4 -b 127.0.0.1:8848 app:app
+
+# nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:8848;
+    proxy_set_header Host $host;
+    proxy_read_timeout 30s;
+}</code></pre>
+    <p>然后回到 <a href="/movie/">影视页</a>，「本站解析」里填上你的后端地址，点「测试连接」。</p>
+
+    <h2>八、实测与已知问题</h2>
+    <table>
+      <thead><tr><th>站点</th><th>状态</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td>baidu</td><td><span class="badge badge-ok">可用</span></td><td>移动版优先，偶尔要换 UA</td></tr>
+        <tr><td>bing</td><td><span class="badge badge-ok">可用</span></td><td>最稳，广告少</td></tr>
+        <tr><td>sogou</td><td><span class="badge badge-ok">可用</span></td><td>结果偏百科/问答</td></tr>
+        <tr><td>so360</td><td><span class="badge badge-ok">可用</span></td><td>老资源站收录多</td></tr>
+        <tr><td>douban</td><td><span class="badge badge-ok">可用</span></td><td>带评分，需 Referer</td></tr>
+        <tr><td>nyaa / bt4g / btdig</td><td><span class="badge badge-warn">看网络</span></td><td>域名常换、部分网络不可达，超时会被 deadline 掐掉</td></tr>
+      </tbody>
+    </table>
+    <p>实测一条聚合请求（全站）：约 8–9 秒返回 20–30 条，命中 5 个引擎；
+      单站请求（<code>site=baidu</code>）一般 2–4 秒。</p>
+
+    <div class="notice"><span>🧾</span><div>
+      这套解析只抓「搜索结果的标题 / 链接 / 摘要」，不下载、不缓存任何影视文件；
+      接口有 60 秒内存缓存，减少对目标站的请求。
+    </div></div>
+
+    <p style="margin-top:2rem"><a href="/movie/">去影视页试试 →</a> · <a href="/blog/">回到文章列表</a></p>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span><span class="sep">|</span>
+    <a href="/">首页</a><a href="/blog/">博客</a><a href="/tools/">工具箱</a>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+</body>
+</html>

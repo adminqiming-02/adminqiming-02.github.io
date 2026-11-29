@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam302 跳转 · 溯落</title>
+<meta name="description" content="溯落 Steam302 工具：粘贴 Steam 商店/社区链接或 AppID，生成 302 跳转地址、切换地区与语言，附自建 302 服务端代码。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/></linearGradient></defs></svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a>
+      <a href="/blog/">博客</a>
+      <a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a>
+      <a href="/tools/">工具箱</a>
+      <a href="/love/">爱心</a>
+      <a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero" style="padding-bottom:.8rem">
+      <span class="hero-kicker">STEAM · 302</span>
+      <h1>链接进去打不开？<span class="grad">让它 302 一下</span></h1>
+      <p class="hero-lead">
+        粘贴任意 Steam 商店 / 社区 / 市场 / 创意工坊链接，或只给一个 AppID。
+        这里会拆出 ID、补上语言与地区参数，并生成一个走你自己反代域名的 <code>302</code> 跳转地址。
+      </p>
+    </section>
+
+    <div class="tabs" style="margin-top:.6rem">
+      <button class="tab active" data-tab="gen" type="button">链接生成</button>
+      <button class="tab" data-tab="deploy" type="button">自建 302 服务</button>
+      <button class="tab" data-tab="faq" type="button">说明</button>
+    </div>
+
+    <div class="notice" style="margin-top:1rem"><span>🟢</span><div>
+      <b>本站的 302 服务已经在跑：</b><code>https://s302.xn--69wu37b.top</code>
+      （Cloudflare Tunnel → 本机 <code>127.0.0.1:8849</code>）。
+      直接用 <code>/app/730/</code> 这种短链，或 <code>/?url=…</code> 带任意 Steam 链接。
+    </div></div>
+
+    <!-- ================= 生成 ================= -->
+    <div class="tab-panel active" id="panel-gen">
+      <div style="display:grid;gap:.9rem">
+        <div>
+          <label class="field" for="s-input">Steam 链接 / AppID / 自定义链接名</label>
+          <input id="s-input" type="text" placeholder="例如 730、https://store.steampowered.com/app/730/CS2/、或 profiles/7656119...">
+        </div>
+
+        <div style="display:flex;gap:.9rem;flex-wrap:wrap">
+          <div style="flex:1 1 210px">
+            <label class="field" for="s-kind">链接类型</label>
+            <select id="s-kind">
+              <option value="store">商店页 store.steampowered.com/app</option>
+              <option value="community">社区首页 steamcommunity.com</option>
+              <option value="workshop">创意工坊 /app/ID/workshop</option>
+              <option value="market">市场 /market</option>
+              <option value="profile">个人资料</option>
+              <option value="wishlist">愿望单 /wishlist</option>
+              <option value="raw">原样（不改写路径）</option>
+            </select>
+          </div>
+          <div style="flex:1 1 150px">
+            <label class="field" for="s-cc">地区 cc</label>
+            <select id="s-cc">
+              <option value="cn">cn 中国</option>
+              <option value="hk">hk 香港</option>
+              <option value="tw">tw 台湾</option>
+              <option value="jp">jp 日本</option>
+              <option value="us">us 美国</option>
+              <option value="ru">ru 俄罗斯</option>
+              <option value="ar">ar 阿根廷</option>
+              <option value="tr">tr 土耳其</option>
+            </select>
+          </div>
+          <div style="flex:1 1 170px">
+            <label class="field" for="s-lang">语言 l</label>
+            <select id="s-lang">
+              <option value="schinese">简体中文</option>
+              <option value="tchinese">繁体中文</option>
+              <option value="english">English</option>
+              <option value="japanese">日本語</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="field" for="s-proxy">你的 302 反代域名（留空则生成原始 Steam 链接）</label>
+          <input id="s-proxy" type="text" placeholder="https://s302.xn--69wu37b.top" value="https://s302.xn--69wu37b.top">
+        </div>
+
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <button class="btn btn-primary" id="btn-gen" type="button">生成链接</button>
+          <button class="btn" id="btn-open" type="button">直接打开</button>
+          <button class="btn btn-sm btn-ghost" id="btn-demo" type="button">填个示例</button>
+          <button class="btn btn-sm btn-ghost" id="btn-clear-history" type="button">清空历史</button>
+        </div>
+      </div>
+
+      <div id="s-out" style="margin-top:1.4rem"></div>
+
+      <div style="margin-top:2rem">
+        <h3>历史</h3>
+        <div class="result-list" id="s-history"></div>
+      </div>
+    </div>
+
+    <!-- ================= 部署 ================= -->
+    <div class="tab-panel" id="panel-deploy">
+      <div class="article">
+        <h3>方案一：Cloudflare Worker（最省事，免费）</h3>
+        <p>Worker 只做一件事：收到 <code>?url=</code> 就返回 <code>302 Location</code>，浏览器自己跳过去。
+          这个域名不会被墙，也不会改你本机的 hosts。</p>
+        <pre><code>// worker.js —— 部署到 Cloudflare Workers，绑定自定义域 s302.xn--69wu37b.top
+export default {
+  async fetch(request) {
+    const u = new URL(request.url);
+
+    // 1) /?url=xxx  → 纯 302
+    const target = u.searchParams.get('url');
+    if (target) {
+      let dst;
+      try { dst = new URL(decodeURIComponent(target)); } catch (e) { return new Response('bad url', { status: 400 }); }
+      if (!/(^|\.)steampowered\.com$|(^|\.)steamcommunity\.com$|(^|\.)steamstatic\.com$/.test(dst.hostname)) {
+        return new Response('host not allowed', { status: 403 });
+      }
+      return new Response(null, { status: 302, headers: { Location: dst.toString(), 'Cache-Control': 'no-store' } });
+    }
+
+    // 2) /app/730/  → 直接把路径映射到商店
+    return Response.redirect('https://store.steampowered.com' + u.pathname + u.search, 302);
+  }
+};</code></pre>
+
+        <h3>方案二：Python + Flask（自己的 VPS / 家宽反代）</h3>
+        <p>只做 302 跳转，不代理内容，所以不吃带宽。想在页面里直接渲染社区页才需要真反代（见方案三）。</p>
+        <pre><code># s302.py  ——  pip install flask
+from urllib.parse import urlparse, unquote
+from flask import Flask, request, redirect, abort
+
+app = Flask(__name__)
+ALLOW = ("steampowered.com", "steamcommunity.com", "steamstatic.com")
+
+def ok(host: str) -&gt; bool:
+    return any(host == d or host.endswith("." + d) for d in ALLOW)
+
+@app.get("/")
+def jump():
+    raw = request.args.get("url", "")
+    if not raw:
+        return redirect("https://store.steampowered.com/?l=schinese&amp;cc=cn", code=302)
+    u = urlparse(unquote(raw))
+    if not ok(u.hostname or ""):
+        abort(403)
+    return redirect(unquote(raw), code=302)
+
+@app.get("/app/&lt;int:appid&gt;/")
+def app_page(appid):
+    lang = request.args.get("l", "schinese")
+    cc = request.args.get("cc", "cn")
+    return redirect(f"https://store.steampowered.com/app/{appid}/?l={lang}&amp;cc={cc}", code=302)
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8849)</code></pre>
+
+        <h3>方案三：真反代 steamcommunity（Nginx）</h3>
+        <p>社区页要能登录、能看库存，就得真反代，并把 <code>steamcommunity.com</code> 的 Cookie 域改到你的域名。
+          Nginx 这一层做 <code>proxy_cookie_domain</code> 与 <code>sub_filter</code> 替换就够用。</p>
+        <pre><code>server {
+    listen 443 ssl http2;
+    server_name s302.xn--69wu37b.top;
+
+    ssl_certificate     /etc/letsencrypt/live/s302.xn--69wu37b.top/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/s302.xn--69wu37b.top/privkey.pem;
+
+    location / {
+        proxy_pass https://steamcommunity.com;
+        proxy_ssl_server_name on;
+        proxy_set_header Host steamcommunity.com;
+        proxy_set_header Accept-Encoding "";
+        proxy_set_header X-Real-IP $remote_addr;
+
+        # Cookie 域换到自己的域名，否则浏览器不认
+        proxy_cookie_domain steamcommunity.com s302.xn--69wu37b.top;
+        proxy_cookie_domain store.steampowered.com s302.xn--69wu37b.top;
+
+        # 页面里的绝对链接也换掉
+        sub_filter 'steamcommunity.com' 's302.xn--69wu37b.top';
+        sub_filter 'store.steampowered.com' 's302.xn--69wu37b.top';
+        sub_filter_once off;
+        sub_filter_types text/html text/css application/javascript;
+    }
+}</code></pre>
+
+        <div class="notice"><span>🧭</span><div>
+          <b>顺序建议：</b>先试方案一（10 分钟上线）→ 社区页打不开再加方案三。方案二适合你已经有 VPS、
+          并且想让 <code>s302.xn--69wu37b.top/app/730</code> 这种短链也能用。
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ================= 说明 ================= -->
+    <div class="tab-panel" id="panel-faq">
+      <div class="article">
+        <h3>302 到底做了什么</h3>
+        <p>HTTP 302 是「临时重定向」：服务器回一句 <code>Location: 目标地址</code>，浏览器收到就跳过去。
+          所以一个 302 服务几乎不耗流量，它只负责把「你打不开的地址」换成「你能打开的地址」再交回浏览器。</p>
+
+        <h3>为什么不直接改 hosts</h3>
+        <ul>
+          <li>hosts 只改 DNS 解析，管不到 SNI 和证书，遇上按域名下发的证书就凉。</li>
+          <li>Steam 的 CDN 节点很多，写死一个 IP 过几天就失效。</li>
+          <li>302 换的是入口域名，浏览器拿到的还是官方证书，稳定得多。</li>
+        </ul>
+
+        <h3>常见症状对照</h3>
+        <table>
+          <thead><tr><th>现象</th><th>原因</th><th>做法</th></tr></thead>
+          <tbody>
+            <tr><td>商店能开，社区一直转圈</td><td>steamcommunity.com 被拦</td><td>用 302 域名替换 community 前缀</td></tr>
+            <tr><td>登录后立刻掉登录</td><td>Cookie 域没跟着改</td><td>反代里加 <code>proxy_cookie_domain</code></td></tr>
+            <tr><td>图片全裂</td><td>CDN 域名没进反代白名单</td><td>放行 <code>steamstatic.com</code> / <code>akamaihd.net</code></td></tr>
+            <tr><td>创意工坊订阅按钮没反应</td><td>页面里绝对地址没替换</td><td><code>sub_filter</code> 替换 + 关闭 gzip</td></tr>
+          </tbody>
+        </table>
+
+        <div class="notice"><span>🎮</span><div>本页只生成跳转链接与配置示例，不托管任何游戏内容；链接是否可用取决于你自己的反代域名。</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span>
+    <span class="sep">|</span>
+    <a href="/">首页</a><a href="/blog/">博客</a><a href="/movie/">影视</a><a href="/tools/">工具箱</a>
+    <span class="sep">|</span><span>由 GitHub Pages 驱动</span>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+<script src="/assets/js/steam302.js"></script>
+</body>
+</html>

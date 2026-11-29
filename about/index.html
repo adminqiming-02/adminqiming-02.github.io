@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>关于 · 溯落</title>
+<meta name="description" content="关于溯落：这个站有什么、技术栈、联系方式与友情说明。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/></linearGradient></defs></svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a><a href="/blog/">博客</a><a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a><a href="/tools/">工具箱</a><a href="/love/">爱心</a><a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="narrow">
+    <h1>关于溯落</h1>
+    <p style="font-size:1.02rem">
+      「溯落」是个人的小站，域名 <code>溯落.top</code>。名字里两个意思：<b>溯</b>是顺着水往回走，
+      <b>落</b>是散落下来的东西。这个站做的事就是把散在各处的工具、文章、代码捡回来，摆在一个地方。
+    </p>
+
+    <h2 style="margin-top:2rem">站上有什么</h2>
+    <div class="grid grid-2" style="margin-top:1rem">
+      <a class="card card-link" href="/movie/">
+        <h3>🎬 影视聚合检索</h3>
+        <p>多引擎一键多开 + 自写 Python 解析后端，能站内直接出结果。</p>
+      </a>
+      <a class="card card-link" href="/steam302/">
+        <h3>🎮 Steam302</h3>
+        <p>生成 302 跳转链接，附 Cloudflare Worker / Flask / Nginx 三套自建方案。</p>
+      </a>
+      <a class="card card-link" href="/tools/">
+        <h3>🧰 工具箱</h3>
+        <p>EasyRC 重装与 PE 启动盘的官方入口导航，附顺序与避坑。</p>
+      </a>
+      <a class="card card-link" href="/love/">
+        <h3>💗 爱心.py</h3>
+        <p>一份 tkinter 表白脚本的源码、说明和网页复刻版。</p>
+      </a>
+    </div>
+
+    <h2 style="margin-top:2.4rem">技术栈</h2>
+    <ul>
+      <li>前端：原生 HTML / CSS / JS，无框架、无构建、无依赖 —— 打开就能读。</li>
+      <li>托管：GitHub Pages，推上去就发布。</li>
+      <li>后端：Flask + requests + BeautifulSoup，只在解析接口时需要。</li>
+      <li>代码高亮、主题切换、复制按钮，全是 <code>assets/js/site.js</code> 里几十行手写的。</li>
+    </ul>
+
+    <h2 style="margin-top:2.4rem">一点说明</h2>
+    <div class="notice"><span>🧾</span><div>
+      站内所有工具页都只做<b>入口导航</b>与<b>检索聚合</b>，不存储、不转存、不分发任何软件安装包与影视文件。
+      下载请一律前往官方站点；影视是否能播放取决于第三方站点。
+    </div></div>
+
+    <h2 style="margin-top:2.4rem">联系</h2>
+    <ul>
+      <li>GitHub：<a href="https://github.com/adminqiming-02" target="_blank" rel="noopener">github.com/adminqiming-02</a></li>
+      <li>邮箱：<code>hi@溯落.top</code></li>
+      <li>友链 / 纠错：开个 issue 最快</li>
+    </ul>
+
+    <p style="margin-top:2.4rem;font-size:.85rem;color:var(--fg-faint)">
+      全站无统计脚本、无第三方追踪。© 2026 溯落。
+    </p>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span><span class="sep">|</span>
+    <a href="/">首页</a><a href="/blog/">博客</a><a href="/movie/">影视</a><a href="/tools/">工具箱</a>
+    <span class="sep">|</span><span>由 GitHub Pages 驱动</span>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+</body>
+</html>

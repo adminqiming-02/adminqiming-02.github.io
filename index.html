@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>溯落 · 个人博客</title>
+<meta name="description" content="溯落（suluo.top）—— 个人博客、影视聚合搜索、Steam302 跳转、EasyRC 与 PE 工具箱。">
+<meta name="keywords" content="溯落,suluo,个人博客,影视搜索,Steam302,EasyRC,PE,U盘启动">
+<meta name="author" content="溯落">
+<meta property="og:title" content="溯落 · 个人博客">
+<meta property="og:description" content="影视聚合搜索 / Steam302 跳转 / EasyRC 重装 / PE 工具箱">
+<meta property="og:type" content="website">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z"
+              fill="url(#g1)" stroke="none"/>
+        <defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21">
+          <stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/>
+        </linearGradient></defs>
+      </svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a>
+      <a href="/blog/">博客</a>
+      <a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a>
+      <a href="/tools/">工具箱</a>
+      <a href="/love/">爱心</a>
+      <a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <span class="hero-kicker">SULUO · 溯落</span>
+      <h1>顺着水往回走，<span class="grad">把散落的东西捡回来</span></h1>
+      <p class="hero-lead">
+        这里是溯落的个人博客：一半写技术与折腾，一半放自己写的工具。
+        影视资源多引擎聚合检索、Steam 商店 302 跳转、EasyRC 重装与 PE 启动盘导航，
+        以及那些只想写给某个人的 Python 小代码。
+      </p>
+      <div class="hero-meta">
+        <span class="chip"><b>域名</b> 溯落.top</span>
+        <span class="chip"><b>托管</b> GitHub Pages</span>
+        <span class="chip"><b>栈</b> 纯静态 + Python 解析后端</span>
+        <span class="chip"><b>更新</b> 2026.11</span>
+      </div>
+
+      <div style="margin-top:1.8rem">
+        <div class="searchbar">
+          <input type="search" data-quick-search data-base="/movie/" placeholder="搜索影视：输入片名，回车走全网聚合检索…">
+          <button class="btn btn-primary" type="button"
+                  onclick="var i=this.previousElementSibling;i.value.trim()&&(location.href='/movie/?q='+encodeURIComponent(i.value.trim()))">
+            聚合搜索
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:1.5rem">
+      <div class="grid grid-2">
+        <a class="card card-link" href="/movie/">
+          <span class="card-tag">MOVIE</span>
+          <span class="card-ico">🎬</span>
+          <h3>电影全网聚合查询</h3>
+          <p>百度、搜狗、360、Bing、Google、豆瓣、磁力站一次命中，可只点百度；
+             另有自写解析后端，把搜索结果直接抓回本站展示。</p>
+        </a>
+        <a class="card card-link" href="/steam302/">
+          <span class="card-tag">STEAM</span>
+          <span class="card-ico">🎮</span>
+          <h3>Steam302 跳转</h3>
+          <p>粘贴商店链接或 AppID，一键生成 302 跳转地址、切换地区与语言，
+             顺手解决社区页打不开的老问题。</p>
+        </a>
+        <a class="card card-link" href="/tools/">
+          <span class="card-tag">TOOLS</span>
+          <span class="card-ico">🧰</span>
+          <h3>EasyRC 重装 / PE 导航</h3>
+          <p>EasyRC 一键重装系统下载入口、微PE / FirPE / Edgeless 等 PE 站点整理，
+             附校验与使用顺序。</p>
+        </a>
+        <a class="card card-link" href="/love/">
+          <span class="card-tag">PYTHON</span>
+          <span class="card-ico">💗</span>
+          <h3>爱心.py</h3>
+          <p>那份用 tkinter 铺满屏幕的爱心的源码、参数说明与网页版复刻，
+             可直接下载运行。</p>
+        </a>
+      </div>
+    </section>
+
+    <section style="margin-top:3rem">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <h2 style="margin:0">最新文章</h2>
+        <a href="/blog/" style="font-size:.88rem">全部文章 →</a>
+      </div>
+      <div class="post-list" style="margin-top:1.1rem">
+        <article class="post-item">
+          <div>
+            <h3><a href="/blog/github-pages-suluo.html">用 GitHub Pages 把「溯落.top」跑起来</a></h3>
+            <div class="meta">2026-11-28 · 部署 · DNS / CNAME / Actions</div>
+          </div>
+          <span class="arrow">→</span>
+        </article>
+        <article class="post-item">
+          <div>
+            <h3><a href="/blog/movie-search-engine.html">自己写一个影视聚合解析站</a></h3>
+            <div class="meta">2026-11-25 · Python · Flask + 多引擎解析</div>
+          </div>
+          <span class="arrow">→</span>
+        </article>
+        <article class="post-item">
+          <div>
+            <h3><a href="/blog/steam302-notes.html">Steam302 是什么，以及怎么自己搭一个</a></h3>
+            <div class="meta">2026-11-20 · 折腾 · 反代 / hosts / 跳转</div>
+          </div>
+          <span class="arrow">→</span>
+        </article>
+        <article class="post-item">
+          <div>
+            <h3><a href="/blog/easyrc-pe.html">EasyRC 重装与 PE 启动盘：顺序别搞反</a></h3>
+            <div class="meta">2026-11-16 · 系统 · 重装 / 引导 / 数据备份</div>
+          </div>
+          <span class="arrow">→</span>
+        </article>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span>
+    <span class="sep">|</span>
+    <a href="https://github.com/adminqiming-02" target="_blank" rel="noopener">GitHub</a>
+    <a href="/about/">关于</a>
+    <a href="/blog/">博客</a>
+    <a href="/movie/">影视检索</a>
+    <span class="sep">|</span>
+    <span>由 GitHub Pages 驱动</span>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+</body>
+</html>

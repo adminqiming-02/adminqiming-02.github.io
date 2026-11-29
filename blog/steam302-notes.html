@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam302 是什么，以及怎么自己搭一个 · 溯落</title>
+<meta name="description" content="302 重定向原理、Steam 社区打不开的原因、Cloudflare Worker / Flask / Nginx 反代三种自建方案与 Cookie 域处理的坑。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/></linearGradient></defs></svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a><a href="/blog/">博客</a><a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a><a href="/tools/">工具箱</a><a href="/love/">爱心</a><a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="narrow article">
+    <p style="font-family:var(--mono);font-size:.8rem;color:var(--fg-faint);letter-spacing:.08em;margin-bottom:.4rem">
+      2026-11-20 · 折腾 · 反代
+    </p>
+    <h1 style="margin-bottom:1.4rem">Steam302 是什么，以及怎么自己搭一个</h1>
+
+    <p>商店页能开、首页能开，就是社区一直转圈；创意工坊打不开，市场加载不出来。
+      这套问题的标准答案叫「302」，本质是<b>拿一个能通的域名，把你打不开的地址中转一下</b>。</p>
+
+    <h2>一、先搞清楚 302 到底做了啥</h2>
+    <p>HTTP 302 是临时重定向：服务器不回内容，只回一个头。</p>
+    <pre><code>HTTP/1.1 302 Found
+Location: https://steamcommunity.com/app/730/workshop/</code></pre>
+    <p>浏览器收到就自己跳过去。所以 302 服务几乎不耗流量 —— 它只负责把入口换掉，
+      真正的页面、图片、证书还是官方那套。这也是它比改 hosts 稳的原因。</p>
+
+    <table>
+      <thead><tr><th>做法</th><th>改什么</th><th>问题</th></tr></thead>
+      <tbody>
+        <tr><td>改 hosts</td><td>DNS 解析</td><td>管不到 SNI 与证书，IP 一变就废</td></tr>
+        <tr><td>全局代理</td><td>整机流量</td><td>影响所有程序，游戏下载还可能被限速</td></tr>
+        <tr><td>302 / 反代</td><td>只有入口域名</td><td>要自己维护一个域名，社区页需处理 Cookie 域</td></tr>
+      </tbody>
+    </table>
+
+    <h2>二、方案一：Cloudflare Worker（十分钟上线）</h2>
+    <p>只做跳转，代码不到 20 行。绑个自定义域（比如 <code>s302.xn--69wu37b.top</code>），
+      以后所有打不开的链接前面挂个 <code>?url=</code> 就能开。</p>
+    <pre><code>export default {
+  async fetch(request) {
+    const u = new URL(request.url);
+    const target = u.searchParams.get('url');
+    if (target) {
+      let dst;
+      try { dst = new URL(decodeURIComponent(target)); } catch (e) {
+        return new Response('bad url', { status: 400 });
+      }
+      // 白名单，防止被当成任意跳转的中转站
+      if (!/(^|\.)steampowered\.com$|(^|\.)steamcommunity\.com$|(^|\.)steamstatic\.com$/.test(dst.hostname)) {
+        return new Response('host not allowed', { status: 403 });
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { Location: dst.toString(), 'Cache-Control': 'no-store' }
+      });
+    }
+    return Response.redirect('https://store.steampowered.com' + u.pathname + u.search, 302);
+  }
+};</code></pre>
+    <div class="notice"><span>🔐</span><div>
+      白名单这一行别省。不加的话，你的域名就成了公开的开放跳转，容易被人拿去做钓鱼中转。
+    </div></div>
+
+    <h2>三、方案二：Flask（自己的 VPS）</h2>
+    <p>想同时支持短链 <code>s302.xn--69wu37b.top/app/730/</code>，用 Flask 几行就够：</p>
+    <pre><code>from urllib.parse import urlparse, unquote
+from flask import Flask, request, redirect, abort
+
+app = Flask(__name__)
+ALLOW = ("steampowered.com", "steamcommunity.com", "steamstatic.com")
+
+def ok(host: str) -&gt; bool:
+    return any(host == d or host.endswith("." + d) for d in ALLOW)
+
+@app.get("/")
+def jump():
+    raw = request.args.get("url", "")
+    if not raw:
+        return redirect("https://store.steampowered.com/?l=schinese&amp;cc=cn")
+    if not ok(urlparse(unquote(raw)).hostname or ""):
+        abort(403)
+    return redirect(unquote(raw), code=302)
+
+@app.get("/app/&lt;int:appid&gt;/")
+def app_page(appid):
+    lang = request.args.get("l", "schinese")
+    cc = request.args.get("cc", "cn")
+    return redirect(f"https://store.steampowered.com/app/{appid}/?l={lang}&amp;cc={cc}", 302)
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8849)</code></pre>
+
+    <h2>四、方案三：真反代（社区页要能登录）</h2>
+    <p>302 只是换个入口，域名一旦被拦照样打不开。要让 <code>steamcommunity.com</code>
+      的内容真的从你的域名出去，就得反过来代理它。Nginx 下面这几行是核心：</p>
+    <pre><code>server {
+    listen 443 ssl http2;
+    server_name s302.xn--69wu37b.top;
+
+    ssl_certificate     /etc/letsencrypt/live/s302.xn--69wu37b.top/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/s302.xn--69wu37b.top/privkey.pem;
+
+    location / {
+        proxy_pass https://steamcommunity.com;
+        proxy_ssl_server_name on;              # 让上游 SNI 正确
+        proxy_set_header Host steamcommunity.com;
+        proxy_set_header Accept-Encoding "";   # 关 gzip，否则 sub_filter 不生效
+
+        proxy_cookie_domain steamcommunity.com   s302.xn--69wu37b.top;
+        proxy_cookie_domain store.steampowered.com s302.xn--69wu37b.top;
+
+        sub_filter 'steamcommunity.com'   's302.xn--69wu37b.top';
+        sub_filter 'store.steampowered.com' 's302.xn--69wu37b.top';
+        sub_filter_once off;
+        sub_filter_types text/html text/css application/javascript;
+    }
+}</code></pre>
+
+    <h3>三个必须处理的细节</h3>
+    <ul>
+      <li><b>Cookie 域</b>：官方 Set-Cookie 带 <code>Domain=steamcommunity.com</code>，
+        不改到你自己的域名，浏览器直接丢掉，表现出来就是「登录成功又立刻退出」。</li>
+      <li><b>压缩</b>：<code>Accept-Encoding ""</code> 关掉上游 gzip，不然 <code>sub_filter</code> 找不到明文。</li>
+      <li><b>CDN 域名</b>：图片走 <code>steamstatic.com</code> / <code>akamaihd.net</code>，要么一起反代，
+        要么在 CSP 里放行，否则满屏裂图。</li>
+    </ul>
+
+    <h2>五、我自己的取舍</h2>
+    <p>日常只用 302：轻、快、不用背带宽。真要看社区（好友、市场、工坊订阅）才开反代，
+      而且只在需要时开 —— 反代等于替所有访客跑流量，VPS 小水管撑不住几个人同时刷图。</p>
+
+    <h2>六、排查对照表</h2>
+    <table>
+      <thead><tr><th>现象</th><th>多半是</th><th>怎么改</th></tr></thead>
+      <tbody>
+        <tr><td>跳转后 404</td><td>路径没带过去</td><td>302 里用完整 URL，别只传 host</td></tr>
+        <tr><td>登录后立刻退出</td><td>Cookie 域没替换</td><td>加 <code>proxy_cookie_domain</code></td></tr>
+        <tr><td>CSS/JS 全丢</td><td>绝对路径写死官方域名</td><td><code>sub_filter</code> + 关闭 gzip</td></tr>
+        <tr><td>页面能开但按钮没反应</td><td>XHR 请求打到官方域被拦</td><td>放行对应 API 域名，或改前端请求基址</td></tr>
+        <tr><td>证书报错</td><td>上游 SNI 不对</td><td><code>proxy_ssl_server_name on</code></td></tr>
+      </tbody>
+    </table>
+
+    <p>页面工具在 <a href="/steam302/">Steam302 链接生成</a>，粘贴 AppID 或链接就能生成跳转地址，配置示例也在那一页。</p>
+
+    <p style="margin-top:2rem"><a href="/blog/">← 回到文章列表</a></p>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span><span class="sep">|</span>
+    <a href="/">首页</a><a href="/blog/">博客</a><a href="/steam302/">Steam302</a>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+</body>
+</html>

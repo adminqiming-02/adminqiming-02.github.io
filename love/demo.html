@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>爱心 · 网页版 · 溯落</title>
+<meta name="description" content="爱心.py 的网页复刻版：canvas 逐点画出心形，再铺满整屏气泡。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+<style>
+  html, body { height: 100%; }
+  body { overflow: hidden; background: #07080c; }
+  body::before { display: none; }
+  #stage { position: fixed; inset: 0; display: block; touch-action: none; }
+  .panel {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    z-index: 10; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap;
+    justify-content: center; padding: .7rem .9rem; border-radius: 14px;
+    background: rgba(18, 22, 32, .78); border: 1px solid #232a3b;
+    backdrop-filter: blur(10px); max-width: calc(100% - 24px);
+  }
+  .panel label { font-size: .78rem; color: #9aa4b8; display: flex; align-items: center; gap: .4rem; }
+  .panel input[type="range"] { width: 100px; accent-color: #ff7a59; }
+  .panel input[type="text"] {
+    width: 220px; padding: .38rem .6rem; font-size: .84rem;
+    background: #0b0d12; border: 1px solid #232a3b; color: #e8ecf4; border-radius: 8px;
+  }
+  .hint {
+    position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+    z-index: 10; font-size: .8rem; color: #66718a; text-align: center;
+  }
+  .hint b { color: #ff7a59; }
+  .back { position: fixed; top: 18px; left: 18px; z-index: 10; font-size: .84rem; color: #9aa4b8; }
+  .back:hover { color: #ff7a59; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<a class="back" href="/love/">← 返回爱心页</a>
+<canvas id="stage"></canvas>
+<div class="hint">按 <b>空格</b> 重新开始 · 按 <b>Esc</b> 清屏</div>
+
+<div class="panel">
+  <button class="btn btn-primary btn-sm" id="btn-start" type="button">开始</button>
+  <label>点数 <input type="range" id="r-points" min="60" max="400" step="10" value="200"><span id="v-points">200</span></label>
+  <label>速度 <input type="range" id="r-speed" min="1" max="6" step="0.5" value="2"><span id="v-speed">2×</span></label>
+  <label>文案 <input type="text" id="txt-tips" value="学业有成,好好爱自己,好好吃饭,保持好心情,身体健康,只对你好"></label>
+</div>
+
+<script src="/assets/js/love.js"></script>
+</body>
+</html>

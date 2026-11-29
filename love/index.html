@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>爱心.py · 溯落</title>
+<meta name="description" content="溯落收藏的 tkinter 爱心代码：源码、参数说明、网页复刻版与下载。">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.6-7-10a4.6 4.6 0 0 1 7-4 4.6 4.6 0 0 1 7 4c0 5.4-7 10-7 10Z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="4" y1="4" x2="20" y2="21"><stop stop-color="#ff7a59"/><stop offset="1" stop-color="#7aa2ff"/></linearGradient></defs></svg>
+      溯落<span class="dot">.</span>
+    </a>
+    <nav class="nav-links">
+      <a href="/">首页</a>
+      <a href="/blog/">博客</a>
+      <a href="/movie/">影视</a>
+      <a href="/steam302/">Steam302</a>
+      <a href="/tools/">工具箱</a>
+      <a href="/love/">爱心</a>
+      <a href="/about/">关于</a>
+      <button class="theme-btn" type="button" title="切换主题">☀️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero" style="padding-bottom:.6rem">
+      <span class="hero-kicker">PYTHON · 爱心</span>
+      <h1>屏幕上开满<span class="grad">会说话的爱心</span></h1>
+      <p class="hero-lead">
+        一份 tkinter 写的表白脚本：先用 200 个小窗口沿参数方程排出一颗心，再铺满整屏，
+        每个气泡里随机冒一句话。可以自己在网页上先看效果，也可以下载跑原版。
+      </p>
+      <div class="hero-meta">
+        <a class="btn btn-primary" href="/love/demo.html" target="_blank" rel="noopener">▶ 网页版试用</a>
+        <a class="btn" href="/assets/python/爱心.py" download>⬇ 下载 爱心.py</a>
+        <a class="btn btn-sm btn-ghost" href="#code">看源码</a>
+      </div>
+    </section>
+
+    <div class="notice" style="margin-top:1.4rem"><span>💡</span><div>
+      <b>运行方式：</b>装了 Python 3 的机器上双击即可（tkinter 是标准库，Windows 版 Python 自带）。
+      脚本会瞬间弹出大量顶层窗口，屏幕上按住 <kbd>空格</kbd> 可一次性关掉全部并退出。
+    </div></div>
+
+    <section style="margin-top:2.2rem">
+      <h2>玩法与参数</h2>
+      <div class="grid grid-3" style="margin-top:1rem">
+        <div class="card"><h3>200 个点</h3><p><code>heart_points(200, …)</code> 里的 200 是心形上的气泡数，改大更密、耗时更久。</p></div>
+        <div class="card"><h3>0.05 秒</h3><p>循环里的 <code>time.sleep(0.05)</code>，是心形一笔一笔画出来的速度。</p></div>
+        <div class="card"><h3>+50 波</h3><p><code>count + 50</code> 控制最后铺满屏幕的气泡数量，越大越热闹、也越吃内存。</p></div>
+        <div class="card"><h3>文案</h3><p><code>tips</code> 列表就是气泡里的句子；最后一个心写死「我喜欢你」。</p></div>
+        <div class="card"><h3>配色</h3><p><code>colors</code> 里是 tkinter 认得的颜色名，换成 <code>#ff7a59</code> 这类十六进制也行。</p></div>
+        <div class="card"><h3>退出</h3><p>每个窗口都绑了 <kbd>空格</kbd>：销毁所有窗口后 <code>sys.exit()</code>。任务管理器也能杀死它。</p></div>
+      </div>
+      <p style="font-size:.88rem;margin-top:1rem">
+        原文件在 <code>assets/python/爱心.py</code>，网页版是同一套参数方程的 canvas 复刻（<code>assets/js/love.js</code>），
+        逻辑一一对应，改了参数两边都能对上。
+      </p>
+    </section>
+
+    <section id="code" style="margin-top:2.6rem">
+      <h2>爱心.py 源码</h2>
+      <pre><code class="language-python">import tkinter as tk, random, time, sys, math
+
+hearts, all_wins = [], []
+tips = ["学业有成", "好好爱自己", "好好吃饭", "保持好心情", "身体健康",
+        "事事顺利", "别熬夜", "天冷了多穿衣服", "你是特别的人", "只对你好"]   # 爱心输出内容
+colors = ["pink", "lightblue", "lightgreen", "lemonchiffon",
+          "hotpink", "skyblue"]                                            # 爱心颜色
+
+
+def heart_points(n, screen_w, screen_h):
+    points = []
+    for i in range(n):
+        t = i / n * 2 * math.pi
+        x = 16 * math.sin(t) ** 3
+        y = (13 * math.cos(t) - 5 * math.cos(2 * t)
+             - 2 * math.cos(3 * t) - math.cos(4 * t))
+        sx = int(screen_w / 2 + x * 20 - 50)
+        sy = int(screen_h / 2 - y * 20 - 80)
+        sx = max(0, min(sx, screen_w - 150))
+        sy = max(0, min(sy, screen_h - 60))
+        points.append((sx, sy))
+    return points
+
+
+def create_popup(x, y, tip=None):
+    win = tk.Toplevel()
+    win.geometry(f"150x60+{x}+{y}")
+    win.title("提示")
+    win.attributes('-topmost', 1)
+    text = tip or random.choice(tips)
+    bg = random.choice(colors)
+    tk.Label(win, text=text, bg=bg,
+             font=("微软雅黑", 14), width=20, height=3).pack()   # 字体样式和字号
+    win.bind('&lt;space&gt;',
+             lambda e: [w.destroy() for w in hearts + all_wins] or sys.exit())
+    return win
+
+
+def main():   # 主函数，从这里运行
+    root = tk.Tk()
+    root.withdraw()
+    sw = root.winfo_screenwidth()
+    sh = root.winfo_screenheight()
+
+    points = heart_points(200, sw, sh)          # 200 指形成爱心的方格数，可以改
+    for i, (x, y) in enumerate(points):
+        tip = "我喜欢你" if i == len(points) - 1 else None   # 最后一个爱心的内容
+        win = create_popup(x, y, tip)
+        hearts.append(win)
+        root.update()
+        time.sleep(0.05)                        # 形成爱心时间间隔
+
+    time.sleep(1)
+    for w in hearts:
+        if isinstance(w, tk.Toplevel) and w.winfo_exists():
+            w.destroy()
+
+    count = sw // 150 * sh // 40 + 50
+    for _ in range(count + 50):                 # 形成最后全屏弹窗，50 可任意改
+        x = random.randint(0, sw - 150)
+        y = random.randint(0, sh - 60)
+        win = create_popup(x, y)
+        all_wins.append(win)
+        root.update()
+        time.sleep(0.001)                       # 形成弹窗间隔时间
+
+    time.sleep(3)                               # 生成后停留 3s
+
+    interval = 1.0 / len(all_wins) if all_wins else 0
+    for win in all_wins:
+        if isinstance(win, tk.Toplevel) and win.winfo_exists():
+            win.destroy()
+        root.update()
+        time.sleep(interval)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+
+      <h3 style="margin-top:1.8rem">换成你自己的话</h3>
+      <p style="font-size:.9rem">改 <code>tips</code> 一行就能换掉所有气泡文案；想让最后一句是别的，改 <code>main()</code> 里那行 <code>tip = "我喜欢你"</code>。</p>
+      <pre><code>tips = ["今天辛苦了", "记得吃早饭", "我在等你", "只对你好"]</code></pre>
+
+      <h3 style="margin-top:1.8rem">常见问题</h3>
+      <div class="article">
+        <ul>
+          <li><b>双击没反应 / 闪退</b>：多半是没装 Python，或者装的是 Microsoft Store 版。命令行 <code>python 爱心.py</code> 看报错。</li>
+          <li><b>杀毒软件报警</b>：瞬间弹出几百个顶层窗口会被行为引擎当成恶意软件，加白名单即可。</li>
+          <li><b>卡死</b>：窗口太多，CPU 扛不住。把 200 调小、<code>count+50</code> 调小。</li>
+          <li><b>看不到窗口</b>：<code>root.withdraw()</code> 只隐藏主窗，Toplevel 会自动出现在最前；多屏时注意主屏设置。</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span>© 2026 溯落 · 溯落.top</span>
+    <span class="sep">|</span>
+    <a href="/">首页</a><a href="/blog/">博客</a><a href="/tools/">工具箱</a>
+    <span class="sep">|</span><span>代码来自本地收藏，仅供学习</span>
+  </div>
+</footer>
+
+<script src="/assets/js/site.js"></script>
+</body>
+</html>
